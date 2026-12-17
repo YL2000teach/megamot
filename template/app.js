@@ -61,10 +61,11 @@
     var i = order.indexOf(id);
     var prev = i > 0 ? order[i - 1] : null;
     var next = i >= 0 && i < order.length - 1 ? order[i + 1] : null;
-    var h = '<div class="pager">' + (extra || "");
+    var single = (prev ? 1 : 0) + (next ? 1 : 0) === 1 ? " single" : "";
+    var h = '<div class="pager' + single + '">' + (extra || "");
     h += '<span class="spacer"></span>';
-    if (prev) h += '<a class="btn btn-ghost" href="' + link(prev) + '">› ' + esc(titleOf(prev)) + "</a>";
-    if (next) h += '<a class="btn btn-ghost" href="' + link(next) + '">' + esc(titleOf(next)) + " ‹</a>";
+    if (prev) h += '<a class="btn btn-ghost btn-nav" href="' + link(prev) + '">› ' + esc(titleOf(prev)) + "</a>";
+    if (next) h += '<a class="btn btn-ghost btn-nav" href="' + link(next) + '">' + esc(titleOf(next)) + " ‹</a>";
     return h + "</div>";
   }
   function titleOf(id) {
@@ -100,7 +101,7 @@
       });
       h += "</ul>";
     }
-    h += "</article>" + pager(p.id);
+    h += "</article>" + pager(p.id, '<a class="btn btn-toc" href="#/">לתוכן העניינים</a>');
     return { html: h, title: p.title + " | " + siteTitle, id: p.id };
   }
 
