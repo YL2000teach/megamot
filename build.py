@@ -332,7 +332,9 @@ class Converter:
         if kind == "banner":
             self.banner_srcs.add(src)
         load = ' fetchpriority="high"' if kind == "banner" else ' loading="lazy"'
-        return f'<img class="{cls}" src="{html.escape(src)}" alt="{html.escape(img.get("alt", ""))}"{load}{w}>'
+        i = self.info(src)
+        dims = f' width="{i["w"]}" height="{i["h"]}"'  # reserves the space before the picture loads
+        return f'<img class="{cls}" src="{html.escape(src)}" alt="{html.escape(img.get("alt", ""))}"{dims}{load}{w}>'
 
     # ---- block rendering
     def align(self, el):
