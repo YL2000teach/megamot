@@ -1,0 +1,53 @@
+name: עדכון האתר מהחוברת
+
+on:
+  # The "Run workflow" button in the Actions tab
+  workflow_dispatch:
+  # Any push to main also rebuilds (for example after changing the design files)
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  # The Google Doc ID (the part between /d/ and /edit in the link)
+  DOC_ID: 117IuZN-534ml0daZ5xzNynhxUvKC99iesvf7p8gu4I0
+  # Name shown in the browser tab and in the site header
+  SITE_TITLE: חוברת מגמות 2027
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download the booklet and build the site
+        run: python build.py --doc-id "$DOC_ID" --title "$SITE_TITLE"
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
