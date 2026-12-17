@@ -132,7 +132,17 @@
     if (id) main.focus({ preventScroll: true });
   }
 
+  function preloadBanners() {
+    data.pages.forEach(function (p) {
+      (p.trends || []).forEach(function (t) {
+        var m = /src="([^"]+)"/.exec(t.banner || "");
+        if (m) { var im = new Image(); im.src = m[1]; }
+      });
+    });
+  }
+
   buildNav();
   window.addEventListener("hashchange", render);
   render();
+  if (window.requestIdleCallback) requestIdleCallback(preloadBanners); else setTimeout(preloadBanners, 800);
 })();
