@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="theme-color" content="#186e31">
+<link rel="icon" href="{{LOGO}}">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">דילוג לתוכן</a>
+<header class="topbar">
+  <a class="brand" href="#/" aria-label="דף הבית">
+    <img src="{{LOGO}}" alt="">
+    <span>{{TITLE}}</span>
+  </a>
+  <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav">
+    <span class="bars" aria-hidden="true"></span><span class="menu-label">תפריט</span>
+  </button>
+</header>
+<div class="layout">
+  <nav id="nav" class="nav" aria-label="ניווט בחוברת"></nav>
+  <div class="scrim" id="scrim" hidden></div>
+  <main id="main" class="paper" tabindex="-1"></main>
+</div>
+<footer class="site-footer">
+  <img src="{{LOGO}}" alt="">
+  <span>{{TITLE}}</span>
+</footer>
+<noscript><p style="text-align:center;padding:2rem">יש להפעיל JavaScript כדי לצפות בחוברת.</p></noscript>
+<script id="data" type="application/json">{{DATA}}</script>
+<script src="app.js"></script>
+</body>
+</html>
