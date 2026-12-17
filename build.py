@@ -331,7 +331,8 @@ class Converter:
         cls = "banner" if kind == "banner" else "doc-img"
         if kind == "banner":
             self.banner_srcs.add(src)
-        return f'<img class="{cls}" src="{html.escape(src)}" alt="{html.escape(img.get("alt", ""))}" loading="lazy"{w}>'
+        load = ' fetchpriority="high"' if kind == "banner" else ' loading="lazy"'
+        return f'<img class="{cls}" src="{html.escape(src)}" alt="{html.escape(img.get("alt", ""))}"{load}{w}>'
 
     # ---- block rendering
     def align(self, el):
@@ -569,6 +570,8 @@ def trim_image(src, dst, pad=6):
         if rows and cols:
             box = (max(cols[0] - pad, 0), max(rows[0] - pad, 0), min(cols[-1] + pad + 1, w), min(rows[-1] + pad + 1, h))
             im = im.crop(box)
+        if im.width > 1400:
+            im = im.resize((1400, round(im.height * 1400 / im.width)), Image.LANCZOS)
         fmt = "PNG" if dst.lower().endswith(".png") else "JPEG"
         (im if fmt == "PNG" else im.convert("RGB")).save(dst, fmt)
     except Exception as e:
@@ -580,13 +583,33 @@ def write_site(data, conv, out_dir, site_title):
     if os.path.exists(out_dir):
         shutil.rmtree(out_dir)
     os.makedirs(os.path.join(out_dir, "images"))
+    # Output names are based on the image content, so a browser can never show
+    # an old cached picture under a reused name (Google renumbers images on every export).
+    rename = {}
     for src in conv.used_images:
         s = os.path.join(conv.src_dir, src)
-        if os.path.exists(s):
-            if src in conv.banner_srcs:
-                trim_image(s, os.path.join(out_dir, src))
-            else:
-                shutil.copy(s, os.path.join(out_dir, src))
+        if not os.path.exists(s):
+            conv.warnings.append(f"Image {src} is referenced but missing from the export")
+            continue
+        ext = os.path.splitext(src)[1].lower() or ".png"
+        new = f"images/{conv.info(src)['hash'][:12]}{ext}"
+        rename[src] = new
+        if src in conv.banner_srcs:
+            trim_image(s, os.path.join(out_dir, new))
+        else:
+            shutil.copy(s, os.path.join(out_dir, new))
+
+    def fix(v):
+        if isinstance(v, str):
+            return re.sub(r'(src=")([^"]+)(")', lambda m: m.group(1) + rename.get(m.group(2), m.group(2)) + m.group(3), v)
+        if isinstance(v, list):
+            return [fix(x) for x in v]
+        if isinstance(v, dict):
+            return {k: fix(x) for k, x in v.items()}
+        return v
+    data = fix(data)
+    if data.get("logo"):
+        data["logo"] = rename.get(data["logo"], data["logo"])
     tpl_dir = os.path.join(HERE, "template")
     for f in ("style.css", "app.js"):
         shutil.copy(os.path.join(tpl_dir, f), os.path.join(out_dir, f))
@@ -598,6 +621,20 @@ def write_site(data, conv, out_dir, site_title):
                .replace("{{DATA}}", payload))
     open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8").write(page)
     open(os.path.join(out_dir, ".nojekyll"), "w").close()
+    info = {
+        "zip_files": sorted(os.path.relpath(os.path.join(r, f), conv.src_dir)
+                            for r, _, fs in os.walk(conv.src_dir) for f in fs),
+        "images": {src: {"in_zip": os.path.exists(os.path.join(conv.src_dir, src)), "file": rename.get(src),
+                         "size": [conv.info(src)["w"], conv.info(src)["h"]],
+                         "banner": src in conv.banner_srcs}
+                   for src in sorted(conv.used_images)},
+        "trends": [{"title": t["title"], "banner": re.findall(r'src="([^"]+)"', t["banner"]),
+                    "alt": re.findall(r'alt="([^"]*)"', t["banner"])}
+                   for p in data["pages"] for t in p.get("trends", [])],
+        "warnings": data.get("warnings", []),
+    }
+    with open(os.path.join(out_dir, "build-info.json"), "w", encoding="utf-8") as f:
+        json.dump(info, f, ensure_ascii=False, indent=1)
 
 
 def main():
