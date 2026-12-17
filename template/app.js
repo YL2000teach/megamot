@@ -101,7 +101,8 @@
       });
       h += "</ul>";
     }
-    h += "</article>" + pager(p.id, '<a class="btn btn-toc" href="#/">לתוכן העניינים</a>');
+    var tocHref = tocPage ? link(tocPage.id) : "#/";
+    h += "</article>" + pager(p.id, '<a class="btn btn-toc" href="' + tocHref + '">לתוכן העניינים</a>');
     return { html: h, title: p.title + " | " + siteTitle, id: p.id };
   }
 
@@ -129,7 +130,17 @@
       else a.removeAttribute("aria-current");
     });
     setNavOpen(false);
-    window.scrollTo(0, 0);
+    var tocEl = r && r.home ? main.querySelector(".toc") : null;
+    if (tocEl) {
+      tocEl.scrollIntoView();
+      // pictures above the contents may still be loading: keep the contents in view once they arrive
+      var y = window.scrollY;
+      Array.prototype.forEach.call(main.querySelectorAll("img"), function (im) {
+        if (!im.complete) im.addEventListener("load", function () {
+          if (Math.abs(window.scrollY - y) < 4) { tocEl.scrollIntoView(); y = window.scrollY; }
+        }, { once: true });
+      });
+    } else window.scrollTo(0, 0);
     if (id) main.focus({ preventScroll: true });
   }
 
